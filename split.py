@@ -1,5 +1,5 @@
 import torch
-from torch.utils.data import Subset
+from torch.utils.data import DataLoader, Subset
 from dataset import trainvalAug, trainvalEval, test_data
 
 generator = torch.Generator().manual_seed(42)
@@ -16,6 +16,20 @@ val_indices = indices[split:]
 train_dataset = Subset(trainvalAug, train_indices)
 val_dataset = Subset(trainvalEval, val_indices)
 
-print(len(train_dataset))
-print(len(val_dataset))
-print(len(test_data))
+batch_size = 32
+train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+val_loader = DataLoader(val_dataset, batch_size=batch_size)
+test_loader = DataLoader(test_data, batch_size=batch_size)
+
+if __name__ == "__main__":
+    for name, loader in (
+        ("Train", train_loader),
+        ("Validation", val_loader),
+        ("Test", test_loader),
+    ):
+        images, labels = next(iter(loader))
+        assert images.shape == (batch_size, 3, 224, 224), f"{name}: unexpected image shape"
+        assert labels.shape == (batch_size,), f"{name}: unexpected label shape"
+        assert labels.dtype == torch.long, f"{name}: expected integer labels"
+        assert ((labels >= 0) & (labels < 37)).all(), f"{name}: breed label out of range"
+        print(f"{name}: {len(loader.dataset)} images, batch {tuple(images.shape)}")
