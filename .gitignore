@@ -16,6 +16,7 @@ datasets/
 *.pt
 *.pth
 *.ckpt
+training-progress.png
 
 .env
 .env.*
