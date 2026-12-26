@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetLens — Pet Breed Classifier &amp; Linear Algebra Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+            <circle cx="9.2" cy="10.2" r="1" fill="currentColor" stroke="none" />
+            <circle cx="12.8" cy="10.2" r="1" fill="currentColor" stroke="none" />
+            <path d="M9.6 13.1c.9.9 2 .9 2.9 0" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">PetLens</div>
+          <div class="brand-sub">ConvNeXt-Small · 37 breeds · 94.9% test</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Main views">
+        <button class="nav-tab active" data-tab="classify" role="tab" aria-selected="true">Classify</button>
+        <button class="nav-tab" data-tab="math" role="tab" aria-selected="false">Linear Algebra Lab</button>
+        <button class="nav-tab" data-tab="benchmarks" role="tab" aria-selected="false">Benchmarks</button>
+      </nav>
+
+      <button id="backendBtn" class="status-pill" title="Configure backend API URL (Local, Colab, or Hugging Face Space)">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Connecting…</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: CLASSIFY -->
+    <section id="tab-classify" class="tab-panel active">
+      <div class="hero-strip">
+        <div>
+          <h1>Identify any pet breed — and see the <span class="accent-teal">math</span> behind the decision.</h1>
+          <p class="hero-copy">Upload a photo or pick a sample below. PetLens runs a fine-tuned <strong>ConvNeXt-Small</strong> model (49.48M params) with real-time <strong>Grad-CAM attention</strong> and full <strong>pixel-to-logit tensor tracing</strong>.</p>
+        </div>
+        <div class="hero-metrics">
+          <div class="mini-stat">
+            <span class="mini-stat-val accent-teal">97.2%</span>
+            <span class="mini-stat-lbl">Val Top-1</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-val accent-amber">94.9%</span>
+            <span class="mini-stat-lbl">Test + TTA</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-val">99.4%</span>
+            <span class="mini-stat-lbl">Test Top-5</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Left Column: Upload & Samples -->
+        <div class="card upload-card">
+          <div class="card-head">
+            <h2>Input Image</h2>
+            <label class="toggle-wrap" title="Average logits across original and horizontally flipped image">
+              <input type="checkbox" id="ttaToggle" checked />
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Flip TTA</span>
+            </label>
+          </div>
+
+          <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload pet image">
+            <input type="file" id="fileInput" accept="image/*" hidden />
+            <div class="drop-empty" id="dropEmpty">
+              <div class="drop-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <div class="drop-title">Drop a pet photo here</div>
+              <div class="drop-hint">or click to browse · press <kbd>Ctrl+V</kbd> to paste</div>
+            </div>
+            <img id="uploadPreview" class="upload-preview hidden" alt="Uploaded pet preview" />
+          </div>
+
+          <div class="samples-block">
+            <div class="samples-title">Try a dataset sample</div>
+            <div class="samples-grid" id="samplesGrid">
+              <button class="sample-btn" data-sample="samples/abyssinian.jpg" data-label="Abyssinian">
+                <img src="samples/abyssinian.jpg" alt="Abyssinian" />
+                <span>Abyssinian</span>
+              </button>
+              <button class="sample-btn" data-sample="samples/bengal.jpg" data-label="Bengal">
+                <img src="samples/bengal.jpg" alt="Bengal" />
+                <span>Bengal</span>
+              </button>
+              <button class="sample-btn" data-sample="samples/british_shorthair.jpg" data-label="British Shorthair">
+                <img src="samples/british_shorthair.jpg" alt="British Shorthair" />
+                <span>British Shorthair</span>
+              </button>
+              <button class="sample-btn" data-sample="samples/pug.jpg" data-label="Pug">
+                <img src="samples/pug.jpg" alt="Pug" />
+                <span>Pug</span>
+              </button>
+              <button class="sample-btn" data-sample="samples/samoyed.jpg" data-label="Samoyed">
+                <img src="samples/samoyed.jpg" alt="Samoyed" />
+                <span>Samoyed</span>
+              </button>
+              <button class="sample-btn" data-sample="samples/shiba_inu.jpg" data-label="Shiba Inu">
+                <img src="samples/shiba_inu.jpg" alt="Shiba Inu" />
+                <span>Shiba Inu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Visual Stage + Predictions -->
+        <div class="card result-card">
+          <div class="card-head">
+            <h2>Prediction &amp; Grad-CAM Attention</h2>
+            <span id="latencyBadge" class="mono-badge hidden">— ms</span>
+          </div>
+
+          <!-- Placeholder before first prediction -->
+          <div id="resultEmpty" class="result-empty">
+            <div class="result-empty-orb"></div>
+            <p>Upload any cat or dog photo (or click a sample on the left) to run live inference, inspect Grad-CAM heatmaps, and trace the linear algebra pipeline.</p>
+          </div>
+
+          <!-- Loading state -->
+          <div id="resultLoading" class="result-loading hidden">
+            <div class="spinner"></div>
+            <div>Running forward pass, computing Grad-CAM gradients &amp; extracting matrices…</div>
+          </div>
+
+          <!-- Error state -->
+          <div id="resultError" class="result-error hidden"></div>
+
+          <!-- Filled results -->
+          <div id="resultContent" class="result-content hidden">
+            <div class="result-top-grid">
+              <!-- Interactive Grad-CAM viewer -->
+              <div class="cam-panel">
+                <div class="cam-stage" id="camStage">
+                  <img id="camBaseImg" alt="Preprocessed 224x224 crop" />
+                  <img id="camHeatImg" class="cam-layer-heat" alt="Grad-CAM attention heatmap" />
+                </div>
+                <div class="cam-controls">
+                  <div class="seg-group" role="group" aria-label="Attention display mode">
+                    <button class="seg-btn" data-cam-mode="original">Original</button>
+                    <button class="seg-btn active" data-cam-mode="overlay">Overlay</button>
+                    <button class="seg-btn" data-cam-mode="heatmap">Heatmap</button>
+                  </div>
+                  <div class="slider-row">
+                    <span>Heat opacity</span>
+                    <input type="range" id="camOpacity" min="0" max="100" value="62" />
+                    <span id="camOpacityVal" class="mono">62%</span>
+                  </div>
+                  <div class="cam-target-note" id="camTargetNote">Showing attention for <strong>—</strong></div>
+                </div>
+              </div>
+
+              <!-- Top prediction + species + top 5 bars -->
+              <div class="pred-panel">
+                <div class="top-pred-box">
+                  <div class="top-pred-meta">
+                    <span id="speciesBadge" class="species-badge cat">Cat</span>
+                    <span id="ttaNote" class="mono-subtle">Flip-TTA active</span>
+                  </div>
+                  <div class="top-pred-name" id="topBreedName">—</div>
+                  <div class="top-pred-conf">
+                    <span id="topBreedProb" class="conf-big">0.0%</span>
+                    <span id="topBreedLogit" class="mono-subtle">logit 0.00</span>
+                  </div>
+                </div>
+
+                <!-- Cat vs Dog split bar -->
+                <div class="species-split">
+                  <div class="species-split-labels">
+                    <span>Cat <strong id="catProbLbl">0%</strong></span>
+                    <span>Dog <strong id="dogProbLbl">0%</strong></span>
+                  </div>
+                  <div class="split-track">
+                    <div id="catBar" class="split-fill-cat" style="width: 50%"></div>
+                  </div>
+                </div>
+
+                <!-- Top 5 breed bars -->
+                <div class="top5-block">
+                  <div class="top5-head">
+                    <span>Top-5 Breeds</span>
+                    <span class="hint-sm">Click any bar to inspect its Grad-CAM</span>
+                  </div>
+                  <div id="top5List" class="top5-list"></div>
+                </div>
+
+                <button id="jumpToMathBtn" class="btn-secondary">
+                  Inspect pixel &amp; matrix math →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prediction History Strip -->
+      <div id="historySection" class="history-section hidden">
+        <div class="section-subhead">
+          <h3>Recent predictions</h3>
+          <button id="clearHistoryBtn" class="text-btn">Clear</button>
+        </div>
+        <div id="historyStrip" class="history-strip"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LINEAR ALGEBRA LAB -->
+    <section id="tab-math" class="tab-panel">
+      <div class="lab-header">
+        <div>
+          <h1>Pixel-to-Prediction <span class="accent-teal">Linear Algebra Lab</span></h1>
+          <p class="hero-copy">Every image is just a matrix of integers. Watch your exact uploaded photo get transformed through linear maps, convolutions, inner products, and softmax.</p>
+        </div>
+        <div id="shapeTrail" class="shape-trail"></div>
+      </div>
+
+      <div id="mathEmpty" class="card math-empty">
+        <p>No image analyzed yet. Go to <strong>Classify</strong> and upload a photo or pick a sample to populate every matrix and visualization with live data.</p>
+        <button class="btn-primary" id="goClassifyBtn">Go to Classify →</button>
+      </div>
+
+      <div id="mathContent" class="hidden">
+        <!-- 7-Stage Pipeline Ribbon -->
+        <div class="stage-ribbon" id="stageRibbon" role="tablist" aria-label="Pipeline stages">
+          <button class="stage-btn active" data-stage="1">
+            <span class="stage-num">01</span>
+            <span class="stage-title">Raw Matrix</span>
+            <span class="stage-shape" id="sh1">H×W×3</span>
+          </button>
+          <button class="stage-btn" data-stage="2">
+            <span class="stage-num">02</span>
+            <span class="stage-title">Crop &amp; Scale</span>
+            <span class="stage-shape" id="sh2">224×224×3</span>
+          </button>
+          <button class="stage-btn" data-stage="3">
+            <span class="stage-num">03</span>
+            <span class="stage-title">RGB Split</span>
+            <span class="stage-shape">3 × [224×224]</span>
+          </button>
+          <button class="stage-btn" data-stage="4">
+            <span class="stage-num">04</span>
+            <span class="stage-title">Normalize</span>
+            <span class="stage-shape">(X−μ)/σ</span>
+          </button>
+          <button class="stage-btn" data-stage="5">
+            <span class="stage-num">05</span>
+            <span class="stage-title">Conv Stem</span>
+            <span class="stage-shape" id="sh5">96×56×56</span>
+          </button>
+          <button class="stage-btn" data-stage="6">
+            <span class="stage-num">06</span>
+            <span class="stage-title">Wz + b → Softmax</span>
+            <span class="stage-shape">37×768 · 768</span>
+          </button>
+          <button class="stage-btn" data-stage="7">
+            <span class="stage-num">07</span>
+            <span class="stage-title">Grad-CAM</span>
+            <span class="stage-shape">Σ αₖ Aᵏ</span>
+          </button>
+        </div>
+
+        <!-- Stage Detail Card -->
+        <div class="card stage-detail" id="stageDetail"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BENCHMARKS -->
+    <section id="tab-benchmarks" class="tab-panel">
+      <div class="lab-header">
+        <div>
+          <h1>Model <span class="accent-amber">Benchmarks</span> &amp; Evolution</h1>
+          <p class="hero-copy">Evaluated on the exact same seed-42 Oxford-IIIT Pet split (2,944 train · 736 val · 3,669 test images across 37 breeds).</p>
+        </div>
+      </div>
+
+      <div class="bench-cards">
+        <div class="card bench-card">
+          <div class="bench-tag muted">Baseline · Custom CNN</div>
+          <div class="bench-title">PetCNN (from scratch)</div>
+          <div class="bench-big">8.72% <span class="bench-unit">test top-1</span></div>
+          <div class="bench-rows">
+            <div><span>Val Top-1</span><span class="mono">11.41% (84/736)</span></div>
+            <div><span>Test Loss</span><span class="mono">3.4271</span></div>
+            <div><span>Parameters</span><span class="mono">7,077</span></div>
+            <div><span>Receptive Field</span><span class="mono">15×15 px</span></div>
+          </div>
+        </div>
+
+        <div class="card bench-card featured">
+          <div class="bench-tag teal">Active Model · Transfer Learning</div>
+          <div class="bench-title">ConvNeXt-Small (ImageNet → Pets)</div>
+          <div class="bench-big accent-teal">94.88% <span class="bench-unit">test top-1 (TTA)</span></div>
+          <div class="bench-rows">
+            <div><span>Val Top-1 (Epoch 10)</span><span class="mono">97.15%</span></div>
+            <div><span>Single-crop Test</span><span class="mono">94.82% (3,479/3,669)</span></div>
+            <div><span>Test Top-5</span><span class="mono">99.43%</span></div>
+            <div><span>Parameters</span><span class="mono">49.48M</span></div>
+          </div>
+        </div>
+
+        <div class="card bench-card">
+          <div class="bench-tag amber">Improvement</div>
+          <div class="bench-title">Gain vs. Baseline</div>
+          <div class="bench-big accent-amber">+86.2% <span class="bench-unit">percentage pts</span></div>
+          <div class="bench-rows">
+            <div><span>Test Errors Dropped</span><span class="mono">3,349 → 188</span></div>
+            <div><span>Training Time</span><span class="mono">8m 35s (RTX 5060)</span></div>
+            <div><span>Precision</span><span class="mono">bfloat16 AMP</span></div>
+            <div><span>Schedule</span><span class="mono">2 frozen + 10 cosine</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bench-two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Training Progression</h2>
+            <span class="mono-badge">label_smoothing = 0.1</span>
+          </div>
+          <div class="plot-wrap">
+            <img id="trainingPlotImg" alt="Training loss and accuracy chart" />
+            <div id="trainingPlotFallback" class="plot-fallback hidden">
+              Training chart loads automatically when connected to the backend API.
+            </div>
+          </div>
+          <p class="caption">Training loss (~0.71) sits above validation loss (~0.16) because training uses label smoothing (0.1) while validation reports unsmoothed cross-entropy.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Top Remaining Confusions (Test Set)</h2>
+            <span class="mono-badge">3,669 images</span>
+          </div>
+          <div class="confusion-list">
+            <div class="conf-row"><span>American Pit Bull Terrier → Staffordshire Bull Terrier</span><span class="mono amber">20</span></div>
+            <div class="conf-row"><span>Ragdoll → Birman</span><span class="mono amber">16</span></div>
+            <div class="conf-row"><span>Egyptian Mau → Bengal</span><span class="mono amber">12</span></div>
+            <div class="conf-row"><span>Russian Blue → Bombay</span><span class="mono amber">11</span></div>
+            <div class="conf-row"><span>Staffordshire Bull Terrier → American Pit Bull Terrier</span><span class="mono amber">10</span></div>
+          </div>
+          <h3 class="weak-title">Weakest 5 Breeds</h3>
+          <div class="confusion-list">
+            <div class="conf-row"><span>American Pit Bull Terrier</span><span class="mono">69.0% (69/100)</span></div>
+            <div class="conf-row"><span>Ragdoll</span><span class="mono">77.0% (77/100)</span></div>
+            <div class="conf-row"><span>British Shorthair</span><span class="mono">82.0% (82/100)</span></div>
+            <div class="conf-row"><span>Staffordshire Bull Terrier</span><span class="mono">83.1% (74/89)</span></div>
+            <div class="conf-row"><span>Russian Blue</span><span class="mono">84.0% (84/100)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card breeds-card">
+        <div class="card-head">
+          <h2>All 37 Supported Breeds</h2>
+          <div class="seg-group" id="breedFilter">
+            <button class="seg-btn active" data-species="all">All (37)</button>
+            <button class="seg-btn" data-species="Cat">Cats (12)</button>
+            <button class="seg-btn" data-species="Dog">Dogs (25)</button>
+          </div>
+        </div>
+        <div id="breedGrid" class="breed-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Backend Connection Modal -->
+  <div id="backendModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalTitle">Backend API Connection</h2>
+        <button id="closeModalBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-copy">
+        Point this web app to your running <code>api.py</code> server — either local, a <strong>Google Colab</strong> Cloudflare tunnel URL, or a <strong>Hugging Face Space</strong> URL. Leave empty to use the same origin.
+      </p>
+      <label class="field-label" for="apiUrlInput">API Base URL</label>
+      <input id="apiUrlInput" type="url" class="text-input mono" placeholder="https://xxxx.trycloudflare.com  or  http://localhost:8000" />
+      <div id="backendMeta" class="backend-meta hidden"></div>
+      <div class="modal-actions">
+        <button id="resetUrlBtn" class="btn-secondary">Use Same Origin</button>
+        <button id="saveUrlBtn" class="btn-primary">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>PetLens · Oxford-IIIT Pet Dataset · Fine-tuned ConvNeXt-Small (PyTorch)</span>
+    <span class="mono">37 breeds · 94.88% test top-1</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
